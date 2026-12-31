@@ -323,13 +323,13 @@
     </div></section>
 
     <section id="kontakt" class="py-24 relative z-10 px-4"><div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-10 items-start">
-      <div><span class="text-neonRed font-bold text-sm tracking-widest uppercase">Let’s talk</span><h2 class="text-3xl sm:text-5xl font-extrabold mt-4 mb-5">Tell us about <span class="text-gradient-red">your idea</span></h2><p class="text-gray-600 leading-relaxed mb-6">Fill in the form to prepare a message describing your project. It opens your default email app and sends no data to a server.</p></div>
+      <div><span class="text-neonRed font-bold text-sm tracking-widest uppercase">Let’s talk</span><h2 class="text-3xl sm:text-5xl font-extrabold mt-4 mb-5">Tell us about <span class="text-gradient-red">your idea</span></h2><p class="text-gray-600 leading-relaxed mb-6">Fill in the form to tell us about your project. Your details are sent to us by email through the FormSubmit service.</p></div>
       <form id="contact-form" class="glass-card rounded-2xl p-6 sm:p-8 space-y-4">
         <div><label for="contact-name" class="block text-sm font-semibold mb-2">Name</label><input id="contact-name" name="name" required maxlength="100" autocomplete="name" class="w-full rounded-xl bg-darkBg border border-green-200 focus:border-neonRed outline-none p-3 text-black" placeholder="What is your name?"></div>
         <div><label for="contact-email" class="block text-sm font-semibold mb-2">Email address</label><input id="contact-email" name="email" type="email" required maxlength="200" autocomplete="email" class="w-full rounded-xl bg-darkBg border border-green-200 focus:border-neonRed outline-none p-3 text-black" placeholder="you@company.com"></div>
         <div><label for="contact-service" class="block text-sm font-semibold mb-2">Project type</label><select id="contact-service" name="service" class="w-full rounded-xl bg-darkBg border border-green-200 focus:border-neonRed outline-none p-3 text-black"><option>Website / web app</option><option>Mobile app</option><option>AI / automation</option><option>Other project</option></select></div>
         <div><label for="contact-message" class="block text-sm font-semibold mb-2">Project description</label><textarea id="contact-message" name="message" required maxlength="3000" rows="4" class="w-full rounded-xl bg-darkBg border border-green-200 focus:border-neonRed outline-none p-3 text-black resize-y" placeholder="Write a few sentences about your idea..."></textarea></div>
-        <button type="submit" class="w-full py-3.5 rounded-xl bg-green-300 text-black font-bold hover:bg-green-400 transition"><i class="fa-solid fa-paper-plane mr-2"></i>Prepare message</button>
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-green-300 text-black font-bold hover:bg-green-400 transition"><i class="fa-solid fa-paper-plane mr-2"></i>Send message</button>
         <p id="form-status" class="text-sm text-gray-600" aria-live="polite"></p>
       </form>
     </div></section>
@@ -476,30 +476,38 @@
       });
     });
 
-    // Formularz nie udaje wysyłki na serwer — tworzy wiadomość w domyślnym programie pocztowym.
+    // Wysyłka przez FormSubmit prosto na e-mail.
     const contactForm = document.getElementById('contact-form');
     const formStatus = document.getElementById('form-status');
-    const CONTACT_EMAIL = 'kontakt@twoja-domena.pl'; // Zmień na właściwy adres przed publikacją.
+    const CONTACT_ENDPOINT = 'https://formsubmit.co/ajax/dimahordiienko8@gmail.com';
     if (contactForm) {
-      contactForm.addEventListener('submit', event => {
+      const button = contactForm.querySelector('[type="submit"]');
+      contactForm.addEventListener('submit', async event => {
         event.preventDefault();
-        if (!contactForm.reportValidity()) return;
-        const formData = new FormData(contactForm);
-        const subject = `Project enquiry — ${String(formData.get('service') || '')}`;
-        const body = [
-          `Name: ${String(formData.get('name') || '')}`,
-          `E-mail: ${String(formData.get('email') || '')}`,
-          `Project type: ${String(formData.get('service') || '')}`,
-          '',
-          'Project description:',
-          String(formData.get('message') || '')
-        ].join('\n');
-        if (CONTACT_EMAIL === 'kontakt@twoja-domena.pl') {
-          if (formStatus) formStatus.textContent = 'The form is not connected yet, so your message has not been sent.';
-          return;
+        if (!contactForm.reportValidity() || button.disabled) return;
+        const data = new FormData(contactForm);
+        button.disabled = true;
+        formStatus.textContent = 'Sending…';
+        try {
+          const response = await fetch(CONTACT_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              _subject: `Slap Studios enquiry: ${data.get('service')}`,
+              name: data.get('name'),
+              email: data.get('email'),
+              'Project type': data.get('service'),
+              message: data.get('message')
+            })
+          });
+          const result = await response.json();
+          if (!response.ok || String(result.success) !== 'true') throw new Error(result.message);
+          contactForm.reset();
+          formStatus.textContent = 'Thank you! Your message has been sent.';
+        } catch (error) {
+          formStatus.textContent = 'Your message could not be sent. Please try again or write to dimahordiienko8@gmail.com.';
         }
-        if (formStatus) formStatus.textContent = 'Opening your email app with the prepared message.';
-        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        button.disabled = false;
       });
     }
 
@@ -682,7 +690,7 @@
       $('times').replaceChildren(...hours.filter(h => later(day, h)).map(h => make('button', h, () => {
         book.close();
         $('contact-message').value = `${$('book-title').textContent === 'Order a website' ? 'I would like to order a website.' : 'I would like a free quote.'} Preferred call time: ${label}, at ${h} (Europe/Warsaw).`;
-        $('form-status').textContent = 'Time added to the description. Fill in your details and prepare the message to suggest it.';
+        $('form-status').textContent = 'Time added to the description. Fill in your details and send the message to suggest it.';
         $('kontakt').scrollIntoView({ behavior: 'smooth' });
       })));
     }
