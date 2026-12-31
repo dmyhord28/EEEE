@@ -182,9 +182,33 @@
     .story p { margin-bottom:1.4em; }
     header nav > a[href="#kontakt"] { box-shadow:0 18px 30px -8px rgba(0,0,0,.55), 0 6px 12px rgba(0,0,0,.18)!important; }
     header nav > a[href="#kontakt"]:hover { box-shadow:0 24px 36px -8px rgba(0,0,0,.6), 0 8px 14px rgba(0,0,0,.2)!important; }
+    /* Okno rezerwacji terminu */
+    #book { width:100vw; height:100dvh; max-width:none; max-height:none; border:0; margin:0; padding:64px 16px; background:#111; color:#eee; overflow:auto; }
+    #book[open] { display:grid; place-items:center; animation:pop .35s ease; }
+    @keyframes pop { from { opacity:0; transform:scale(.97); } }
+    #book .x { position:fixed; top:16px; right:20px; font-size:1.5rem; }
+    .box { display:grid; grid-template-columns:1fr 1.7fr 1fr; width:min(1040px,100%); background:#171717; border:1px solid #2b2b2b; border-radius:12px; }
+    .box > div { padding:24px; } .box > div + div { border-left:1px solid #2b2b2b; }
+    .box .brand { color:#fff; background:none; font-size:1.6rem; } .box h3 { font-size:1.4rem; font-weight:700; margin:8px 0; } .box p { margin:8px 0; color:#bbb; } .box ol { list-style:decimal; padding-left:18px; font-weight:600; }
+    .box .nav { display:flex; justify-content:space-between; text-transform:capitalize; } .nav button { padding:0 12px; font-size:1.4rem; }
+    .grid7 { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
+    .grid7 small { padding:8px 0; color:#999; }
+    .grid7 button { aspect-ratio:1; border-radius:8px; background:#3d3d3d; font-weight:700; }
+    .grid7 button:disabled { background:none; color:#666; font-weight:400; }
+    .grid7 button[aria-pressed="true"] { background:#bbf7d0; color:#000; }
+    #times { max-height:360px; overflow:auto; } #times button { display:block; width:100%; margin-bottom:8px; padding:9px; border:1px solid #3a3a3a; border-radius:8px; } #times button:hover { border-color:#86efac; }
+    @media (max-width:800px) { .box { grid-template-columns:1fr; } .box > div + div { border-left:0; border-top:1px solid #2b2b2b; } }
   </style>
 </head>
 <body class="relative selection:bg-green-300 selection:text-white">
+  <dialog id="book" aria-labelledby="book-title">
+    <button type="button" class="x" aria-label="Zamknij">✕</button>
+    <div class="box">
+      <div><span class="brand">Slap Studios</span><h3 id="book-title">Darmowa wycena</h3><p>Krótka rozmowa o Twojej stronie:</p><ol><li>Poznajemy Twój projekt i cele</li><li>Odpowiadamy na pytania</li><li>Ustalamy kolejne kroki</li></ol><p>30 min · czas: Europe/Warsaw</p></div>
+      <div><p class="nav"><strong id="month"></strong><span><button type="button" id="prev" aria-label="Poprzedni miesiąc">‹</button><button type="button" id="next" aria-label="Następny miesiąc">›</button></span></p><div id="days" class="grid7"></div></div>
+      <div><p><strong id="picked">Wybierz dzień</strong></p><div id="times"></div></div>
+    </div>
+  </dialog>
   <div id="curtain" class="intro" aria-hidden="true"><span class="brand text-5xl">Slap Studios</span></div>
   <div id="cursor-follower" aria-hidden="true"></div>
   <canvas id="bg-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
@@ -299,7 +323,7 @@
     </div></section>
 
     <section id="kontakt" class="py-24 relative z-10 px-4"><div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-10 items-start">
-      <div><span class="text-neonRed font-bold text-sm tracking-widest uppercase">Porozmawiajmy</span><h2 class="text-3xl sm:text-5xl font-extrabold mt-4 mb-5">Opowiedz nam o <span class="text-gradient-red">swoim pomyśle</span></h2><p class="text-gray-600 leading-relaxed mb-6">Wypełnij formularz, aby przygotować wiadomość z opisem projektu. Formularz otworzy domyślny program pocztowy — nie wysyła danych na serwer.</p><p class="text-sm text-gray-600"><i class="fa-solid fa-circle-info text-neonRed mr-2"></i>Uzupełnij adres e-mail firmy w kodzie przed publikacją strony, jeśli chcesz przyjmować zapytania.</p></div>
+      <div><span class="text-neonRed font-bold text-sm tracking-widest uppercase">Porozmawiajmy</span><h2 class="text-3xl sm:text-5xl font-extrabold mt-4 mb-5">Opowiedz nam o <span class="text-gradient-red">swoim pomyśle</span></h2><p class="text-gray-600 leading-relaxed mb-6">Wypełnij formularz, aby przygotować wiadomość z opisem projektu. Formularz otworzy domyślny program pocztowy — nie wysyła danych na serwer.</p></div>
       <form id="contact-form" class="glass-card rounded-2xl p-6 sm:p-8 space-y-4">
         <div><label for="contact-name" class="block text-sm font-semibold mb-2">Imię</label><input id="contact-name" name="name" required maxlength="100" autocomplete="name" class="w-full rounded-xl bg-darkBg border border-green-200 focus:border-neonRed outline-none p-3 text-black" placeholder="Jak masz na imię?"></div>
         <div><label for="contact-email" class="block text-sm font-semibold mb-2">Adres e-mail</label><input id="contact-email" name="email" type="email" required maxlength="200" autocomplete="email" class="w-full rounded-xl bg-darkBg border border-green-200 focus:border-neonRed outline-none p-3 text-black" placeholder="ty@firma.pl"></div>
@@ -471,7 +495,7 @@
           String(formData.get('message') || '')
         ].join('\n');
         if (CONTACT_EMAIL === 'kontakt@twoja-domena.pl') {
-          if (formStatus) formStatus.textContent = 'Przed publikacją zmień CONTACT_EMAIL w kodzie na właściwy adres e-mail. Formularz nie wysłał danych.';
+          if (formStatus) formStatus.textContent = 'Formularz nie jest jeszcze podłączony, więc wiadomość nie została wysłana.';
           return;
         }
         if (formStatus) formStatus.textContent = 'Otwieramy program pocztowy z przygotowaną wiadomością.';
@@ -637,6 +661,57 @@
     addEventListener('scroll', paint, { passive: true });
     addEventListener('resize', paint);
     paint();
+
+    // Darmowa wycena: wybór terminu.
+    const book = document.getElementById('book');
+    const $ = id => document.getElementById(id);
+    const now = new Date();
+    let view = new Date(now.getFullYear(), now.getMonth(), 1);
+    const hours = ['10:00','10:30','11:00','11:30','12:00','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30'];
+    const later = (d, h) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), ...h.split(':').map(Number)) > now;
+    function make(tag, text, click) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      if (tag === 'button') { el.type = 'button'; if (click) el.addEventListener('click', click); }
+      return el;
+    }
+    function pick(day, button) {
+      $('days').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      const label = day.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+      $('picked').textContent = label;
+      $('times').replaceChildren(...hours.filter(h => later(day, h)).map(h => make('button', h, () => {
+        book.close();
+        $('contact-message').value = `Proszę o darmową wycenę. Pasujący termin rozmowy: ${label}, godz. ${h} (Europe/Warsaw).`;
+        $('form-status').textContent = 'Termin dodany do opisu. Uzupełnij dane i przygotuj wiadomość, aby go zaproponować.';
+        $('kontakt').scrollIntoView({ behavior: 'smooth' });
+      })));
+    }
+    function draw() {
+      const y = view.getFullYear(), m = view.getMonth();
+      $('month').textContent = view.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
+      $('prev').disabled = view <= now;
+      const cells = ['pon','wt','śr','czw','pt','sob','nd'].map(d => make('small', d));
+      for (let i = 0; i < (view.getDay() + 6) % 7; i++) cells.push(make('span', ''));
+      for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
+        const day = new Date(y, m, n);
+        const b = make('button', n, () => pick(day, b));
+        b.disabled = day.getDay() % 6 === 0 || !hours.some(h => later(day, h));
+        cells.push(b);
+      }
+      $('days').replaceChildren(...cells);
+      $('picked').textContent = 'Wybierz dzień';
+      $('times').replaceChildren();
+    }
+    $('prev').addEventListener('click', () => { view.setMonth(view.getMonth() - 1); draw(); });
+    $('next').addEventListener('click', () => { view.setMonth(view.getMonth() + 1); draw(); });
+    book.querySelector('.x').addEventListener('click', () => book.close());
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href="#kontakt"]');
+      if (!a || !a.textContent.includes('Darmowa wycena')) return;
+      e.preventDefault(); e.stopPropagation();
+      setMobileMenu(false);
+      draw(); book.showModal();
+    }, true);
   </script>
 </body>
 </html>
